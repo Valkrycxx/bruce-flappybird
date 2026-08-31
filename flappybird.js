@@ -35,6 +35,7 @@ var birdW = Math.round(17 * SCALE);
 var birdH = Math.round(13 * SCALE);
 var birdX = Math.round(35 * SCALE);
 var birdY = Math.floor((SCREEN_H - groundH) / 2);
+var prevBirdY = birdY;
 var birdVy = 0;
 var birdGravity = 0.42 * SCALE;
 var birdJump = -4.0 * SCALE;
@@ -48,6 +49,7 @@ var pipeSpeed = Math.max(2, Math.round(2 * SCALE));
 var spawnTimer = 0;
 var spawnInterval = Math.round(60 / (pipeSpeed / 2));
 var exitGame = 0;
+var stateChanged = true;
 
 function fillRect(x, y, w, h, color) {
   if (w <= 0 || h <= 0) return;
@@ -97,8 +99,9 @@ function drawBird(x, y, frame) {
 }
 
 function drawPipes() {
-  var i, p, bottomY, bottomH, capH;
+  var i, p, bottomY, bottomH, capH, clearW;
   capH = Math.round(10 * SCALE);
+  clearW = pipeSpeed + Math.round(3 * SCALE);
   for (i = 0; i < pipes.length; i++) {
     p = pipes[i];
     fillRect(p.x, 0, pipeWidth, p.topH, COLOR_PIPE);
@@ -114,37 +117,48 @@ function drawPipes() {
     drawRect(p.x, bottomY, pipeWidth, bottomH, COLOR_PIPE_DARK);
     fillRect(p.x - Math.round(2 * SCALE), bottomY, pipeWidth + Math.round(4 * SCALE), capH, COLOR_PIPE);
     drawRect(p.x - Math.round(2 * SCALE), bottomY, pipeWidth + Math.round(4 * SCALE), capH, COLOR_PIPE_DARK);
+
+    fillRect(p.x + pipeWidth + Math.round(2 * SCALE), 0, clearW, p.topH, COLOR_SKY);
+    fillRect(p.x + pipeWidth + Math.round(2 * SCALE), bottomY, clearW, bottomH, COLOR_SKY);
   }
 }
 
-function drawScene() {
-  var gx;
+function drawStaticBackground() {
   fillRect(0, 0, SCREEN_W, SCREEN_H - groundH, COLOR_SKY);
-
-  drawPipes();
-
   fillRect(0, SCREEN_H - groundH, SCREEN_W, groundH, COLOR_GROUND);
   fillRect(0, SCREEN_H - groundH, SCREEN_W, Math.round(4 * SCALE), COLOR_GRASS);
   drawRect(0, SCREEN_H - groundH, SCREEN_W, groundH, COLOR_BLACK);
+}
 
+function updateGround() {
+  var gx;
+  fillRect(0, SCREEN_H - groundH + Math.round(5 * SCALE), SCREEN_W, Math.round(4 * SCALE), COLOR_GROUND);
   for (gx = -groundX; gx < SCREEN_W; gx += Math.round(14 * SCALE)) {
     fillRect(gx, SCREEN_H - groundH + Math.round(5 * SCALE), Math.round(7 * SCALE), Math.round(3 * SCALE), COLOR_GRASS);
   }
+}
 
-  drawBird(birdX, birdY, wingFrame);
+function renderScore() {
+  var scoreX, scoreY, scoreW, scoreH;
+  scoreX = Math.floor(SCREEN_W / 2) - Math.round(18 * SCALE);
+  scoreY = Math.round(6 * SCALE);
+  scoreW = Math.round(36 * SCALE);
+  scoreH = Math.round(16 * SCALE);
 
-  if (state === STATE_PLAYING) {
-    drawText("" + score, Math.floor(SCREEN_W / 2) - Math.round(4 * SCALE), Math.round(10 * SCALE), COLOR_WHITE);
-  }
+  fillRect(scoreX, scoreY, scoreW, scoreH, COLOR_BOX);
+  drawRect(scoreX, scoreY, scoreW, scoreH, COLOR_WHITE);
+  drawText("" + score, Math.floor(SCREEN_W / 2) - Math.round(4 * SCALE), Math.round(8 * SCALE), COLOR_WHITE);
 }
 
 function resetGame() {
   birdY = Math.floor((SCREEN_H - groundH) / 2);
+  prevBirdY = birdY;
   birdVy = 0;
   pipes = [];
   score = 0;
   spawnTimer = 0;
   groundX = 0;
+  drawStaticBackground();
 }
 
 function flap() {
@@ -211,19 +225,25 @@ function step() {
   var minTop, maxTop, topH, i, p, j, pipe, inX, inTopPipe, inBottomPipe;
 
   if (state === STATE_MENU) {
-    drawScene();
-    drawText("FLAPPY BIRD", Math.floor(SCREEN_W / 2) - Math.round(40 * SCALE), Math.round(20 * SCALE), COLOR_WHITE);
-    drawText("Press M5/Key to Fly", Math.floor(SCREEN_W / 2) - Math.round(60 * SCALE), Math.round(65 * SCALE), COLOR_WHITE);
-    if (highScore > 0) {
-      drawText("BEST: " + highScore, Math.floor(SCREEN_W / 2) - Math.round(25 * SCALE), Math.round(85 * SCALE), COLOR_GOLD);
+    if (stateChanged) {
+      drawStaticBackground();
+      drawBird(birdX, birdY, 0);
+      drawText("FLAPPY BIRD", Math.floor(SCREEN_W / 2) - Math.round(40 * SCALE), Math.round(20 * SCALE), COLOR_WHITE);
+      drawText("Press M5/Key to Fly", Math.floor(SCREEN_W / 2) - Math.round(60 * SCALE), Math.round(65 * SCALE), COLOR_WHITE);
+      if (highScore > 0) {
+        drawText("BEST: " + highScore, Math.floor(SCREEN_W / 2) - Math.round(25 * SCALE), Math.round(85 * SCALE), COLOR_GOLD);
+      }
+      stateChanged = false;
     }
 
     if (isActionPressed) {
       resetGame();
       flap();
       state = STATE_PLAYING;
+      stateChanged = true;
     }
   } else if (state === STATE_PLAYING) {
+    prevBirdY = birdY;
     birdVy += birdGravity;
     birdY += birdVy;
 
@@ -264,12 +284,14 @@ function step() {
       }
 
       if (p.x + pipeWidth < -Math.round(5 * SCALE)) {
+        fillRect(0, 0, Math.round(12 * SCALE), SCREEN_H - groundH, COLOR_SKY);
         pipes.splice(i, 1);
       }
     }
 
     if (birdY + birdH >= SCREEN_H - groundH || birdY < 0) {
       state = STATE_GAMEOVER;
+      stateChanged = true;
     }
 
     for (j = 0; j < pipes.length; j++) {
@@ -280,24 +302,32 @@ function step() {
         inBottomPipe = birdY + birdH > pipe.topH + pipeGap;
         if (inTopPipe || inBottomPipe) {
           state = STATE_GAMEOVER;
+          stateChanged = true;
         }
       }
     }
 
-    drawScene();
-  } else if (state === STATE_GAMEOVER) {
-    drawScene();
+    fillRect(birdX, prevBirdY, birdW, birdH, COLOR_SKY);
 
-    fillRect(Math.floor(SCREEN_W / 2) - Math.round(65 * SCALE), Math.round(25 * SCALE), Math.round(130 * SCALE), Math.round(75 * SCALE), COLOR_BOX);
-    drawRect(Math.floor(SCREEN_W / 2) - Math.round(65 * SCALE), Math.round(25 * SCALE), Math.round(130 * SCALE), Math.round(75 * SCALE), COLOR_WHITE);
-    drawText("GAME OVER", Math.floor(SCREEN_W / 2) - Math.round(35 * SCALE), Math.round(32 * SCALE), COLOR_RED);
-    drawText("SCORE: " + score, Math.floor(SCREEN_W / 2) - Math.round(30 * SCALE), Math.round(50 * SCALE), COLOR_WHITE);
-    drawText("BEST:  " + highScore, Math.floor(SCREEN_W / 2) - Math.round(30 * SCALE), Math.round(65 * SCALE), COLOR_GOLD);
-    drawText("Press M5 to Retry", Math.floor(SCREEN_W / 2) - Math.round(55 * SCALE), Math.round(110 * SCALE), COLOR_WHITE);
+    drawPipes();
+    updateGround();
+    drawBird(birdX, birdY, wingFrame);
+    renderScore();
+  } else if (state === STATE_GAMEOVER) {
+    if (stateChanged) {
+      fillRect(Math.floor(SCREEN_W / 2) - Math.round(65 * SCALE), Math.round(25 * SCALE), Math.round(130 * SCALE), Math.round(75 * SCALE), COLOR_BOX);
+      drawRect(Math.floor(SCREEN_W / 2) - Math.round(65 * SCALE), Math.round(25 * SCALE), Math.round(130 * SCALE), Math.round(75 * SCALE), COLOR_WHITE);
+      drawText("GAME OVER", Math.floor(SCREEN_W / 2) - Math.round(35 * SCALE), Math.round(32 * SCALE), COLOR_RED);
+      drawText("SCORE: " + score, Math.floor(SCREEN_W / 2) - Math.round(30 * SCALE), Math.round(50 * SCALE), COLOR_WHITE);
+      drawText("BEST:  " + highScore, Math.floor(SCREEN_W / 2) - Math.round(30 * SCALE), Math.round(65 * SCALE), COLOR_GOLD);
+      drawText("Press M5 to Retry", Math.floor(SCREEN_W / 2) - Math.round(55 * SCALE), Math.round(110 * SCALE), COLOR_WHITE);
+      stateChanged = false;
+    }
 
     if (isActionPressed) {
       resetGame();
       state = STATE_PLAYING;
+      stateChanged = true;
       flap();
     }
   }
