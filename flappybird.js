@@ -4,7 +4,8 @@ var keyboard = typeof require !== 'undefined' ? require('keyboard') : window.key
 var SCREEN_W = display.width ? display.width() : 240;
 var SCREEN_H = display.height ? display.height() : 135;
 
-var SCALE = SCREEN_H >= 200 ? 1.4 : (SCREEN_W >= 300 ? 1.2 : 0.85);
+var BASE_SCALE = SCREEN_H / 135.0;
+var SCALE = Math.max(0.8, BASE_SCALE);
 
 var COLOR_SKY = display.color ? display.color(78, 192, 202) : 0x4EC0CA;
 var COLOR_GROUND = display.color ? display.color(222, 216, 149) : 0xDED895;
@@ -33,7 +34,7 @@ var groundH = Math.round(18 * SCALE);
 
 var birdW = Math.round(14 * SCALE);
 var birdH = Math.round(10 * SCALE);
-var birdX = Math.round(35 * SCALE);
+var birdX = Math.round(SCREEN_W * 0.18);
 var birdY = Math.floor((SCREEN_H - groundH) / 2);
 var prevBirdY = birdY;
 var prevWingFrame = 0;
@@ -44,11 +45,12 @@ var wingFrame = 0;
 var wingTimer = 0;
 
 var pipes = [];
-var pipeWidth = Math.round(24 * SCALE);
-var pipeGap = Math.round(44 * SCALE);
-var pipeSpeed = Math.max(2, Math.round(2 * SCALE));
+var pipeWidth = Math.round(SCREEN_W * 0.12);
+var pipeGap = Math.round(SCREEN_H * 0.36);
+var pipeSpeed = Math.max(2, Math.round(SCREEN_W * 0.009));
 var spawnTimer = 0;
-var spawnInterval = Math.round(62 / (pipeSpeed / 2));
+var pipeDistance = Math.round(SCREEN_W * 0.55);
+var spawnInterval = Math.round(pipeDistance / pipeSpeed);
 var exitGame = 0;
 var stateChanged = true;
 
