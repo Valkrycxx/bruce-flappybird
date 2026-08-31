@@ -1,8 +1,8 @@
 var display = typeof require !== 'undefined' ? require('display') : window.display;
 var keyboard = typeof require !== 'undefined' ? require('keyboard') : window.keyboard;
 
-var SCREEN_W = display.width();
-var SCREEN_H = display.height();
+var SCREEN_W = display.width ? display.width() : 240;
+var SCREEN_H = display.height ? display.height() : 135;
 
 var COLOR_SKY = display.color ? display.color(78, 192, 202) : 0x4EC0CA;
 var COLOR_GROUND = display.color ? display.color(222, 216, 149) : 0xDED895;
@@ -159,12 +159,18 @@ function checkActionInput() {
     if (keyboard.getSelPress && keyboard.getSelPress()) {
       return true;
     }
+    if (keyboard.getPrevPress && keyboard.getPrevPress()) {
+      return true;
+    }
+    if (keyboard.getNextPress && keyboard.getNextPress()) {
+      return true;
+    }
     if (keyboard.getKeysPressed) {
       keys = keyboard.getKeysPressed();
       if (keys && keys.length) {
         for (i = 0; i < keys.length; i++) {
           k = keys[i];
-          if (k === ' ' || k === ';' || k === 'w' || k === 'W' || k === 'o' || k === 'O') {
+          if (k === ' ' || k === ';' || k === 'w' || k === 'W' || k === 'o' || k === 'O' || k === '\n' || k === '\r') {
             return true;
           }
         }
@@ -176,6 +182,9 @@ function checkActionInput() {
     if (keyboard.getPressed && keyboard.getPressed()) {
       return true;
     }
+    if (keyboard.getKey && keyboard.getKey() > 0) {
+      return true;
+    }
   }
 
   if (typeof button !== 'undefined' && button) {
@@ -185,17 +194,16 @@ function checkActionInput() {
     if (button.wasPressed && (button.wasPressed('A') || button.wasPressed())) {
       return true;
     }
+    if (button.getPressed && button.getPressed()) {
+      return true;
+    }
   }
 
   return false;
 }
 
-var wasActionPressed = false;
-
 function step() {
   var isActionPressed = checkActionInput();
-  var actionJustPressed = isActionPressed && !wasActionPressed;
-  wasActionPressed = isActionPressed;
 
   var minTop, maxTop, topH, i, p, j, pipe, inX, inTopPipe, inBottomPipe;
 
@@ -204,12 +212,12 @@ function step() {
     drawBird(birdX, birdY, 0);
 
     drawText("FLAPPY BIRD", Math.floor(SCREEN_W / 2) - 40, 20, COLOR_WHITE);
-    drawText("Press Space to Fly", Math.floor(SCREEN_W / 2) - 55, 65, COLOR_WHITE);
+    drawText("Press M5/Key to Fly", Math.floor(SCREEN_W / 2) - 60, 65, COLOR_WHITE);
     if (highScore > 0) {
       drawText("BEST: " + highScore, Math.floor(SCREEN_W / 2) - 25, 85, COLOR_GOLD);
     }
 
-    if (actionJustPressed) {
+    if (isActionPressed) {
       resetGame();
       flap();
       state = STATE_PLAYING;
@@ -223,7 +231,7 @@ function step() {
       wingFrame = (wingFrame + 1) % 3;
     }
 
-    if (actionJustPressed) {
+    if (isActionPressed) {
       flap();
     }
 
@@ -288,9 +296,9 @@ function step() {
     drawText("SCORE: " + score, Math.floor(SCREEN_W / 2) - 30, 50, COLOR_WHITE);
     drawText("BEST:  " + highScore, Math.floor(SCREEN_W / 2) - 30, 63, COLOR_GOLD);
 
-    drawText("Press Space to Retry", Math.floor(SCREEN_W / 2) - 60, 95, COLOR_WHITE);
+    drawText("Press M5 to Retry", Math.floor(SCREEN_W / 2) - 55, 95, COLOR_WHITE);
 
-    if (actionJustPressed) {
+    if (isActionPressed) {
       resetGame();
       state = STATE_PLAYING;
       flap();
