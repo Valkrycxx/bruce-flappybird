@@ -4,7 +4,7 @@ var keyboard = typeof require !== 'undefined' ? require('keyboard') : window.key
 var SCREEN_W = display.width ? display.width() : 240;
 var SCREEN_H = display.height ? display.height() : 135;
 
-var SCALE = SCREEN_H >= 200 ? 2 : (SCREEN_W >= 300 ? 1.4 : 1);
+var SCALE = SCREEN_H >= 200 ? 1.4 : (SCREEN_W >= 300 ? 1.2 : 0.85);
 
 var COLOR_SKY = display.color ? display.color(78, 192, 202) : 0x4EC0CA;
 var COLOR_GROUND = display.color ? display.color(222, 216, 149) : 0xDED895;
@@ -29,25 +29,26 @@ var state = STATE_MENU;
 var score = 0;
 var highScore = 0;
 var groundX = 0;
-var groundH = Math.round(20 * SCALE);
+var groundH = Math.round(18 * SCALE);
 
-var birdW = Math.round(17 * SCALE);
-var birdH = Math.round(13 * SCALE);
+var birdW = Math.round(14 * SCALE);
+var birdH = Math.round(10 * SCALE);
 var birdX = Math.round(35 * SCALE);
 var birdY = Math.floor((SCREEN_H - groundH) / 2);
 var prevBirdY = birdY;
+var prevWingFrame = 0;
 var birdVy = 0;
-var birdGravity = 0.42 * SCALE;
-var birdJump = -4.0 * SCALE;
+var birdGravity = 0.38 * SCALE;
+var birdJump = -3.8 * SCALE;
 var wingFrame = 0;
 var wingTimer = 0;
 
 var pipes = [];
-var pipeWidth = Math.round(32 * SCALE);
-var pipeGap = Math.round(48 * SCALE);
+var pipeWidth = Math.round(24 * SCALE);
+var pipeGap = Math.round(44 * SCALE);
 var pipeSpeed = Math.max(2, Math.round(2 * SCALE));
 var spawnTimer = 0;
-var spawnInterval = Math.round(60 / (pipeSpeed / 2));
+var spawnInterval = Math.round(62 / (pipeSpeed / 2));
 var exitGame = 0;
 var stateChanged = true;
 
@@ -82,30 +83,46 @@ function drawText(txt, x, y, color) {
 
 function drawBird(x, y, frame) {
   var u = SCALE;
+  var topDiff, btmDiff;
+
+  if (y > prevBirdY) {
+    topDiff = y - prevBirdY;
+    fillRect(x - Math.round(2 * u), prevBirdY - Math.round(2 * u), birdW + Math.round(4 * u), topDiff + Math.round(2 * u), COLOR_SKY);
+  } else if (y < prevBirdY) {
+    btmDiff = prevBirdY - y;
+    fillRect(x - Math.round(2 * u), y + birdH, birdW + Math.round(4 * u), btmDiff + Math.round(2 * u), COLOR_SKY);
+  }
+
+  if (frame !== prevWingFrame) {
+    fillRect(x + Math.round(1 * u), y + Math.round(2 * u), Math.round(6 * u), Math.round(7 * u), COLOR_BIRD);
+  }
+
   fillRect(x, y, birdW, birdH, COLOR_BIRD);
-  fillRect(x + Math.round(9 * u), y + Math.round(2 * u), Math.round(5 * u), Math.round(5 * u), COLOR_BIRD_WHITE);
-  fillRect(x + Math.round(12 * u), y + Math.round(3 * u), Math.round(2 * u), Math.round(3 * u), COLOR_BLACK);
-  fillRect(x + Math.round(11 * u), y + Math.round(7 * u), Math.round(6 * u), Math.round(4 * u), COLOR_BIRD_ORANGE);
+  fillRect(x + Math.round(7 * u), y + Math.round(1 * u), Math.round(4 * u), Math.round(4 * u), COLOR_BIRD_WHITE);
+  fillRect(x + Math.round(9 * u), y + Math.round(2 * u), Math.round(2 * u), Math.round(2 * u), COLOR_BLACK);
+  fillRect(x + Math.round(9 * u), y + Math.round(5 * u), Math.round(5 * u), Math.round(3 * u), COLOR_BIRD_ORANGE);
 
   if (frame === 0) {
-    fillRect(x + Math.round(2 * u), y + Math.round(6 * u), Math.round(6 * u), Math.round(3 * u), COLOR_WHITE);
+    fillRect(x + Math.round(1 * u), y + Math.round(4 * u), Math.round(5 * u), Math.round(2 * u), COLOR_WHITE);
   } else if (frame === 1) {
-    fillRect(x + Math.round(2 * u), y + Math.round(7 * u), Math.round(6 * u), Math.round(4 * u), COLOR_WHITE);
+    fillRect(x + Math.round(1 * u), y + Math.round(5 * u), Math.round(5 * u), Math.round(3 * u), COLOR_WHITE);
   } else {
-    fillRect(x + Math.round(2 * u), y + Math.round(3 * u), Math.round(6 * u), Math.round(4 * u), COLOR_WHITE);
+    fillRect(x + Math.round(1 * u), y + Math.round(2 * u), Math.round(5 * u), Math.round(3 * u), COLOR_WHITE);
   }
 
   drawRect(x, y, birdW, birdH, COLOR_BLACK);
+  prevBirdY = y;
+  prevWingFrame = frame;
 }
 
 function drawPipes() {
   var i, p, bottomY, bottomH, capH, clearW;
-  capH = Math.round(10 * SCALE);
-  clearW = pipeSpeed + Math.round(3 * SCALE);
+  capH = Math.round(8 * SCALE);
+  clearW = pipeSpeed + Math.round(2 * SCALE);
   for (i = 0; i < pipes.length; i++) {
     p = pipes[i];
     fillRect(p.x, 0, pipeWidth, p.topH, COLOR_PIPE);
-    fillRect(p.x + Math.round(3 * SCALE), 0, Math.round(4 * SCALE), p.topH, COLOR_PIPE_LGT);
+    fillRect(p.x + Math.round(2 * SCALE), 0, Math.round(3 * SCALE), p.topH, COLOR_PIPE_LGT);
     drawRect(p.x, 0, pipeWidth, p.topH, COLOR_PIPE_DARK);
     fillRect(p.x - Math.round(2 * SCALE), p.topH - capH, pipeWidth + Math.round(4 * SCALE), capH, COLOR_PIPE);
     drawRect(p.x - Math.round(2 * SCALE), p.topH - capH, pipeWidth + Math.round(4 * SCALE), capH, COLOR_PIPE_DARK);
@@ -113,7 +130,7 @@ function drawPipes() {
     bottomY = p.topH + pipeGap;
     bottomH = SCREEN_H - groundH - bottomY;
     fillRect(p.x, bottomY, pipeWidth, bottomH, COLOR_PIPE);
-    fillRect(p.x + Math.round(3 * SCALE), bottomY, Math.round(4 * SCALE), bottomH, COLOR_PIPE_LGT);
+    fillRect(p.x + Math.round(2 * SCALE), bottomY, Math.round(3 * SCALE), bottomH, COLOR_PIPE_LGT);
     drawRect(p.x, bottomY, pipeWidth, bottomH, COLOR_PIPE_DARK);
     fillRect(p.x - Math.round(2 * SCALE), bottomY, pipeWidth + Math.round(4 * SCALE), capH, COLOR_PIPE);
     drawRect(p.x - Math.round(2 * SCALE), bottomY, pipeWidth + Math.round(4 * SCALE), capH, COLOR_PIPE_DARK);
@@ -126,33 +143,34 @@ function drawPipes() {
 function drawStaticBackground() {
   fillRect(0, 0, SCREEN_W, SCREEN_H - groundH, COLOR_SKY);
   fillRect(0, SCREEN_H - groundH, SCREEN_W, groundH, COLOR_GROUND);
-  fillRect(0, SCREEN_H - groundH, SCREEN_W, Math.round(4 * SCALE), COLOR_GRASS);
+  fillRect(0, SCREEN_H - groundH, SCREEN_W, Math.round(3 * SCALE), COLOR_GRASS);
   drawRect(0, SCREEN_H - groundH, SCREEN_W, groundH, COLOR_BLACK);
 }
 
 function updateGround() {
   var gx;
-  fillRect(0, SCREEN_H - groundH + Math.round(5 * SCALE), SCREEN_W, Math.round(4 * SCALE), COLOR_GROUND);
-  for (gx = -groundX; gx < SCREEN_W; gx += Math.round(14 * SCALE)) {
-    fillRect(gx, SCREEN_H - groundH + Math.round(5 * SCALE), Math.round(7 * SCALE), Math.round(3 * SCALE), COLOR_GRASS);
+  fillRect(0, SCREEN_H - groundH + Math.round(4 * SCALE), SCREEN_W, Math.round(3 * SCALE), COLOR_GROUND);
+  for (gx = -groundX; gx < SCREEN_W; gx += Math.round(12 * SCALE)) {
+    fillRect(gx, SCREEN_H - groundH + Math.round(4 * SCALE), Math.round(6 * SCALE), Math.round(2 * SCALE), COLOR_GRASS);
   }
 }
 
 function renderScore() {
   var scoreX, scoreY, scoreW, scoreH;
-  scoreX = Math.floor(SCREEN_W / 2) - Math.round(18 * SCALE);
-  scoreY = Math.round(6 * SCALE);
-  scoreW = Math.round(36 * SCALE);
-  scoreH = Math.round(16 * SCALE);
+  scoreX = Math.floor(SCREEN_W / 2) - Math.round(16 * SCALE);
+  scoreY = Math.round(5 * SCALE);
+  scoreW = Math.round(32 * SCALE);
+  scoreH = Math.round(14 * SCALE);
 
   fillRect(scoreX, scoreY, scoreW, scoreH, COLOR_BOX);
   drawRect(scoreX, scoreY, scoreW, scoreH, COLOR_WHITE);
-  drawText("" + score, Math.floor(SCREEN_W / 2) - Math.round(4 * SCALE), Math.round(8 * SCALE), COLOR_WHITE);
+  drawText("" + score, Math.floor(SCREEN_W / 2) - Math.round(4 * SCALE), Math.round(6 * SCALE), COLOR_WHITE);
 }
 
 function resetGame() {
   birdY = Math.floor((SCREEN_H - groundH) / 2);
   prevBirdY = birdY;
+  prevWingFrame = 0;
   birdVy = 0;
   pipes = [];
   score = 0;
@@ -243,7 +261,6 @@ function step() {
       stateChanged = true;
     }
   } else if (state === STATE_PLAYING) {
-    prevBirdY = birdY;
     birdVy += birdGravity;
     birdY += birdVy;
 
@@ -256,13 +273,13 @@ function step() {
       flap();
     }
 
-    groundX = (groundX + pipeSpeed) % Math.round(14 * SCALE);
+    groundX = (groundX + pipeSpeed) % Math.round(12 * SCALE);
 
     spawnTimer++;
     if (spawnTimer >= spawnInterval) {
       spawnTimer = 0;
-      minTop = Math.round(20 * SCALE);
-      maxTop = SCREEN_H - groundH - pipeGap - Math.round(20 * SCALE);
+      minTop = Math.round(16 * SCALE);
+      maxTop = SCREEN_H - groundH - pipeGap - Math.round(16 * SCALE);
       topH = Math.floor(Math.random() * (maxTop - minTop)) + minTop;
       pipes.push({
         x: SCREEN_W,
@@ -283,8 +300,8 @@ function step() {
         }
       }
 
-      if (p.x + pipeWidth < -Math.round(5 * SCALE)) {
-        fillRect(0, 0, Math.round(12 * SCALE), SCREEN_H - groundH, COLOR_SKY);
+      if (p.x + pipeWidth < -Math.round(4 * SCALE)) {
+        fillRect(0, 0, Math.round(10 * SCALE), SCREEN_H - groundH, COLOR_SKY);
         pipes.splice(i, 1);
       }
     }
@@ -306,8 +323,6 @@ function step() {
         }
       }
     }
-
-    fillRect(birdX, prevBirdY, birdW, birdH, COLOR_SKY);
 
     drawPipes();
     updateGround();
